@@ -12,6 +12,8 @@ Usage:
     python3 scripts/pipeline.py publish   # older route: data on a review branch + pull request
     python3 scripts/pipeline.py save      # apply, then publish_main
     python3 scripts/pipeline.py finish    # apply → build → publish_main, then preview
+    python3 scripts/pipeline.py backup    # zip the private local files into Downloads (moving Macs)
+    python3 scripts/pipeline.py restore   # unpack the newest such zip from Downloads
 
 `publish_main` is what the review page's Publish button runs: it writes web-sized
 copies of your published images to site_images/ and their sources to
@@ -359,6 +361,69 @@ STEPS["update_code"] = update_code
 STEPS["import_photos"] = import_photos
 STEPS["save"] = save
 STEPS["publish_main"] = publish_main
+
+# ---------------------------------------------------------------- moving to another Mac
+# Everything that matters is on GitHub except these private, git-ignored files:
+LOCAL_FILES = ("images", "data/reading.csv", "data/cache")
+BACKUP_GLOB = "virtual-bookshelf-local-*.zip"
+
+
+def backup(log: Log, when: datetime | None = None) -> bool:
+    """Zip the private local files (your own cover/spine images with their
+    originals and sources, reading notes, the lookup cache) into Downloads.
+    Shelf photos are not included: they come back from Google Drive."""
+    import local_images
+    files = []
+    for name in LOCAL_FILES:
+        p = ROOT / name
+        files += [f for f in sorted(p.rglob("*")) if f.is_file()] if p.is_dir() else ([p] if p.is_file() else [])
+    out = local_images.downloads_dir() / f"virtual-bookshelf-local-{(when or datetime.now()):%Y%m%d-%H%M}.zip"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in files:
+            z.write(f, f.relative_to(ROOT).as_posix())
+        z.writestr("BACKUP.txt", f"virtual-bookshelf local files\nmade {datetime.now():%Y-%m-%d %H:%M}\n"
+                                 f"code at {git('rev-parse', '--short', 'HEAD')}\nfiles {len(files)}\n"
+                                 "Restore on the other Mac: put this zip in Downloads, then\n"
+                                 "python3 scripts/pipeline.py restore  (or ⋯ → Restore local files)\n")
+    n_img = sum(1 for f in files if f.parts[len(ROOT.parts)] == "images" and f.suffix != ".json")
+    log(f"Backed up {len(files)} files ({n_img} images) to {out}")
+    log("Copy it to the other Mac's Downloads folder (AirDrop, or the Drive folder with the shelf photos).")
+    return True
+
+
+def restore(log: Log) -> bool:
+    """Unpack the newest backup zip from Downloads. Only the private local
+    files are taken from it, and a file that already exists here is kept."""
+    import local_images
+    zips = sorted(local_images.downloads_dir().glob(BACKUP_GLOB), key=lambda p: p.stat().st_mtime)
+    if not zips:
+        log(f"No {BACKUP_GLOB} in {local_images.downloads_dir()}. On the old Mac run "
+            "python3 scripts/pipeline.py backup (or ⋯ → Back up local files) and copy the zip here.")
+        return False
+    src = zips[-1]
+    added = kept = 0
+    with zipfile.ZipFile(src) as z:
+        for info in z.infolist():
+            name = info.filename
+            parts = Path(name).parts
+            if info.is_dir() or name.startswith("/") or ".." in parts or not parts:
+                continue
+            if not (parts[0] == "images" or name == "data/reading.csv" or name.startswith("data/cache/")):
+                continue
+            dest = ROOT / name
+            if dest.exists():
+                kept += 1
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(z.read(info))
+            added += 1
+    log(f"Restored {added} files from {src.name}" + (f"; kept {kept} that were already here" if kept else "") + ".")
+    return True
+
+
+STEPS["backup"] = backup
+STEPS["restore"] = restore
 
 
 def main():
