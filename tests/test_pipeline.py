@@ -244,6 +244,44 @@ class Publish(unittest.TestCase):
         (self.work / "data/resolved.csv").write_text("a,b\n5,5\n")
         self.assertFalse(pipeline.publish_main(self.log.append))
 
+    def test_backup_and_restore_carry_the_private_files_to_another_mac(self):
+        import os, zipfile
+        dl = self.tmp / "Downloads"
+        dl.mkdir(exist_ok=True)
+        os.environ["VB_DOWNLOADS"] = str(dl)
+        self.addCleanup(os.environ.pop, "VB_DOWNLOADS", None)
+        (self.work / "images/IMG_1__shelf__1").mkdir(parents=True)
+        (self.work / "images/IMG_1__shelf__1/cover.jpg").write_bytes(b"\xff\xd8mine")
+        (self.work / "images/IMG_1__shelf__1/meta.json").write_text("{}")
+        (self.work / "data/reading.csv").write_text("title,status\nOutlive,reading\n")
+        (self.work / "photos/jpg").mkdir(parents=True)
+        (self.work / "photos/jpg/IMG_1.jpg").write_bytes(b"private photo")
+        self.assertTrue(pipeline.backup(self.log.append, datetime(2026, 12, 11, 12, 30)))
+        zpath = dl / "virtual-bookshelf-local-20261211-1230.zip"
+        names = zipfile.ZipFile(zpath).namelist()
+        self.assertIn("images/IMG_1__shelf__1/cover.jpg", names)
+        self.assertIn("data/reading.csv", names)
+        self.assertFalse(any(n.startswith("photos/") for n in names), "shelf photos come from Drive")
+        # the new Mac: a fresh clone without the private files
+        shutil.rmtree(self.work / "images")
+        (self.work / "data/reading.csv").write_text("title,status\nNewer,reading\n")
+        with zipfile.ZipFile(zpath, "a") as z:                 # a hostile entry is ignored
+            z.writestr("../escape.txt", "no")
+            z.writestr("scripts/evil.py", "no")
+        self.assertTrue(pipeline.restore(self.log.append))
+        self.assertEqual((self.work / "images/IMG_1__shelf__1/cover.jpg").read_bytes(), b"\xff\xd8mine")
+        self.assertIn("Newer", (self.work / "data/reading.csv").read_text(), "files already here are kept")
+        self.assertFalse((self.tmp / "escape.txt").exists())
+        self.assertFalse((self.work / "scripts/evil.py").exists())
+
+    def test_restore_says_what_to_do_without_a_backup(self):
+        import os
+        (self.tmp / "Empty").mkdir()
+        os.environ["VB_DOWNLOADS"] = str(self.tmp / "Empty")
+        self.addCleanup(os.environ.pop, "VB_DOWNLOADS", None)
+        self.assertFalse(pipeline.restore(self.log.append))
+        self.assertIn("pipeline.py backup", "\n".join(self.log))
+
     def test_branch_name(self):
         self.assertEqual(pipeline.review_branch_name(datetime(2026, 10, 31, 8, 5)), "review-20261031-0805")
 

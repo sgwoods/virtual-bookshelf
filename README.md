@@ -63,6 +63,43 @@ pip install -r requirements.txt
 brew install ffmpeg            # only needed for heic2jpg.py; macOS can use sips instead
 ```
 
+## Moving to another Mac
+
+Everything that matters is on GitHub — the catalogue (`data/books.csv`), every
+lookup and review decision (`data/resolved.csv`, `data/overrides.csv`), spine
+outlines (`data/spines.csv`), published images (`site_images/`,
+`data/images.csv`), the site and the code. Three things are deliberately
+*not* on GitHub, because they are private or large:
+
+| What | Where it comes back from |
+|---|---|
+| Shelf photos (`photos/`, ~180 MB) | the Google Drive folder (`data/drive_files.tsv` lists them) |
+| Your own cover/spine images with their originals and sources (`images/`), reading notes (`data/reading.csv`), lookup cache (`data/cache/`) | a backup zip made on the old Mac |
+| Settings in `~/.config/virtual-bookshelf/` and `~/.config/local-ports.tsv` | made again automatically on first start |
+
+**On the old Mac:** review page ⋯ → **Back up local files** (or
+`python3 scripts/pipeline.py backup`). It writes
+`~/Downloads/virtual-bookshelf-local-YYYYMMDD-HHMM.zip`. Copy that zip to the
+new Mac's Downloads (AirDrop, or put it in the Drive folder with the photos).
+
+**On the new Mac** (only the Python 3 that comes with macOS; Xcode command line
+tools give you git — `xcode-select --install`):
+
+```bash
+mkdir -p ~/Developer && cd ~/Developer && git clone https://github.com/sgwoods/virtual-bookshelf.git && cd virtual-bookshelf && python3 scripts/review.py
+```
+
+Then, in the review page's ⋯ menu:
+
+1. Download the shelf-photo folder from Google Drive (Download all → a zip in
+   Downloads), then **Import shelf photos**.
+2. With the backup zip in Downloads, **Restore local files**.
+3. **Run tests** — all should pass.
+
+Publishing pushes to GitHub, so the new Mac needs to be signed in to GitHub
+for git once (for example `gh auth login`, or the first `git push` asks).
+The 📚 bookmark, if you use it, has to be dragged to the bookmarks bar again.
+
 ## Reproducing Phase 1a
 
 1. **Photos.** Download the Drive folder into `photos/raw/`

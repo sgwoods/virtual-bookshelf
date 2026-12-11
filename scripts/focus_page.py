@@ -160,6 +160,8 @@ BODY = r"""
     <button onclick="restartPage()">Restart</button>
     <hr>
     <button onclick="act('photos')">Import shelf photos</button>
+    <button onclick="act('backup')">Back up local files (for another Mac)</button>
+    <button onclick="act('restore')">Restore local files from a backup</button>
     <button onclick="act('retry')">Retry lookups</button>
     <button onclick="act('build')">Rebuild &amp; preview site</button>
     <button onclick="act('test')">Run tests</button>

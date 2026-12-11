@@ -78,6 +78,8 @@ ACTIONS = {           # button → (label, pipeline step, reload cards afterward
     "save":    ("Save & push",       "save",    True),
     "finish":  ("Finish",            "finish",  True),
     "publish": ("Publish",           "publish_main", False),
+    "backup":  ("Back up local files", "backup", False),
+    "restore": ("Restore local files", "restore", True),
 }
 
 

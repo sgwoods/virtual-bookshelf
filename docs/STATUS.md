@@ -3,7 +3,16 @@
 This is the dated log of work and results. What exists and how it works is in
 [ARCHITECTURE.md](ARCHITECTURE.md); what comes next is in [ROADMAP.md](ROADMAP.md).
 
-## Latest (Nov 3)
+## Latest (Dec 11)
+
+- **Ready to move to another Mac.** All work is on GitHub (the MacBook's `main`
+  matches it). The only local-only files — your own images, reading notes and
+  the lookup cache — now have **Back up local files** / **Restore local
+  files** (⋯ menu, or `pipeline.py backup` / `restore`); shelf photos come
+  back from Drive. README → "Moving to another Mac" has the steps.
+- Review so far: 23 decisions published; 37 books still in the review queue (484 of 521 done).
+
+## Nov 3
 
 - **Book editor.** The review page is now an editor for one book at a time:
   a queue rail (To review · Check in hand · Waiting to publish · All books,
